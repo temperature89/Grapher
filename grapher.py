@@ -89,11 +89,13 @@ class Rectangle(Figure):
 class Grapher:
     width: int
     height: int
+    selected: int
     figures: list[Figure]
     
     def __init__(self):
         self.width = 1000
         self.height = 800
+        self.selected = None
         # self.figures = list()
         self.figures = [
             Circle(200,100,10),
@@ -103,6 +105,7 @@ class Grapher:
     def select(self, n):
         for figure in self.figures:
             if figure.id == n:
+                self.selected = n
                 return figure
             
     def c_show_all(self):
@@ -115,13 +118,6 @@ class Grapher:
     def draw_figures(self):
         for figure in self.figures:
             figure.draw()
-    
-    # def number_figures(self, figure_name, x, y, ):
-    #     global ID
-    #     for i in range(CAPACITY):
-    #         if ID[i] == None:
-    #             if figure_name == "Circle"
-    #             ID[i] = Circle
         
     # csvから読み込む関数を1つに統合
     def c_import_(self, filename):
@@ -143,7 +139,7 @@ class Grapher:
                 #     figure = Square(int(row[1]), int(row[2]), int(row[3]))
                 added.append(figure)
         self.figures.extend(added)
-        
+    
     def c_create(self, tokens):
             if tokens[1] == "Circle":
                 self.figures.append(Circle(int(tokens[2]), int(tokens[3]), int(tokens[4])))
@@ -161,6 +157,18 @@ class Grapher:
                 figure.scale(int(tokens[3]))
             elif isinstance(figure, Rectangle):
                 figure.scale(int(tokens[3]), int(tokens[4]))
+                
+    def c_selected(self, tokens):
+        figure = self.select(self.selected)
+        if tokens[1] == "show":
+            print(figure.show())
+        elif tokens[1] == "move":
+            figure.move(int(tokens[2]), int(tokens[3]))
+        elif tokens[1] == "scale":
+            if isinstance(figure, Circle):
+                figure.scale(int(tokens[2]))
+            elif isinstance(figure, Rectangle):
+                figure.scale(int(tokens[2]), int(tokens[3]))
     
     # # ファイルに書き出す関数も1つに統合
     # def figures_to_csv(self, filename):
@@ -189,6 +197,9 @@ class Grapher:
             
         elif tokens[0] == "select":
             self.c_select(tokens)
+            
+        elif tokens[0] == "selected":
+            self.c_selected(tokens)
         
         else:
             raise Exception(f"command not found : {tokens}")
@@ -227,7 +238,7 @@ grapher.draw_figures()
 
 running = True
 while running:
-    command_str = input(">>>")
+    command_str = simpledialog.askstring('ダイアログ', 'コマンドを入力')
     if command_str == "":
         break
     
