@@ -175,8 +175,6 @@ grapher = Grapher()
         
 # grapher.figures_to_csv("figures-out.txt") 
 # grapher.show_figures()
-
-        
     
 
 grapher.draw_figures()
