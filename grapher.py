@@ -5,6 +5,7 @@
 from dataclasses import *
 import csv
 import tkinter as tk
+import tkinter.simpledialog as simpledialog
 
 @dataclass
 class Figure:
@@ -24,6 +25,13 @@ class Figure:
     
     def draw(self):
         pass
+    
+    def move(self, dx, dy):
+        self.x += dx
+        self.y += dy
+    
+    def scale(self):
+        pass
 
 # 各クラスのlist_lepメソッドの戻り値に図形名を追加
 @dataclass
@@ -32,10 +40,13 @@ class Circle(Figure):
     
     def show(self):
         loc = super().show()
-        print(f"円(id:{self.id},半径:{self.radius},{loc})")
+        return f"円(id:{self.id},半径:{self.radius},{loc})"
     
     def list_rep(self):
         return ["Circle", self.x, self.y, self.radius]
+    
+    def scale(self, dr):
+        self.radius += dr
     
     # def draw(self):
     #     canvas.create_oval(self.x, self.y, self.x + 2 * self.radius, self.y + 2 * self.radius, outline="black")
@@ -47,10 +58,14 @@ class Rectangle(Figure):
     
     def show(self):
         loc = super().show()
-        print(f"長方形(id:{self.id},幅:{self.width},高さ:{self.height},{loc})")
+        return f"長方形(id:{self.id},幅:{self.width},高さ:{self.height},{loc})"
     
     def list_rep(self):
         return ["Rectangle", self.x, self.y, self.width, self.height]
+    
+    def scale(self, dw, dh):
+        self.width += dw
+        self.height += dh
     
     # def draw(self):
     #     canvas.create_rectangle(self.x, self.y, self.x + 2 * self.width, self.y + 2 * self.height, outline="black")
@@ -85,9 +100,17 @@ class Grapher:
             Rectangle(600,100,10,100),
         ]
 
-    def show_figures(self):
+    def select(self, n):
+        for figure in self.figures:
+            if figure.id == n:
+                return figure
+            
+    def c_show_all(self):
         for figure in self.figures:
             print(figure.show())
+    
+    def c_show(self, token):
+        print(self.select(int(token)).show())
             
     def draw_figures(self):
         for figure in self.figures:
@@ -101,7 +124,7 @@ class Grapher:
     #             ID[i] = Circle
         
     # csvから読み込む関数を1つに統合
-    def import_(self, filename):
+    def c_import_(self, filename):
         added = list()
         # 図形別の期待される列の数のリスト
         EXPECTED_COLUMNS = {"Circle":4, "Rectangle":5, "Square":4}
@@ -120,6 +143,24 @@ class Grapher:
                 #     figure = Square(int(row[1]), int(row[2]), int(row[3]))
                 added.append(figure)
         self.figures.extend(added)
+        
+    def c_create(self, tokens):
+            if tokens[1] == "Circle":
+                self.figures.append(Circle(int(tokens[2]), int(tokens[3]), int(tokens[4])))
+            elif tokens[1] == "Rectangle":
+                self.figures.append(Rectangle(int(tokens[2]), int(tokens[3]), int(tokens[4]), int(tokens[5])))
+    
+    def c_select(self, tokens):
+        figure = self.select(int(tokens[1]))
+        if tokens[2] == "show":
+            print(figure.show())
+        elif tokens[2] == "move":
+            figure.move(int(tokens[3]), int(tokens[4]))
+        elif tokens[2] == "scale":
+            if isinstance(figure, Circle):
+                figure.scale(int(tokens[3]))
+            elif isinstance(figure, Rectangle):
+                figure.scale(int(tokens[3]), int(tokens[4]))
     
     # # ファイルに書き出す関数も1つに統合
     # def figures_to_csv(self, filename):
@@ -129,23 +170,28 @@ class Grapher:
     #             writer.writerow(figure.list_rep())
     
     # idを引数に取りそのオブジェクトを返すメソッド
-    def select(self, n):
-        for figure in self.figures:
-            if figure.id == n:
-                return figure
     
     # コマンドの評価をするメソッド
-    def eval_input(self, command):
-        tokens = command.split(",")
+    def execute(self, command_str):
+        tokens = command_str.split(",")
         
         if tokens[0] == "show_all":
-            self.show_figures()
+            self.c_show_all()
             
         elif tokens[0] == "show":
-            self.select(int(tokens[1])).show()
+            self.c_show(tokens[1])
             
         elif tokens[0] == "import":
-            self.import_(tokens[1])
+            self.c_import_(tokens[1])
+        
+        elif tokens[0] == "create":
+            self.c_create(tokens)
+            
+        elif tokens[0] == "select":
+            self.c_select(tokens)
+        
+        else:
+            raise Exception(f"command not found : {tokens}")
                 
 # メインプログラム
 ID = []
@@ -181,11 +227,10 @@ grapher.draw_figures()
 
 running = True
 while running:
-    command = input(">>>")
-    if command == "":
+    command_str = input(">>>")
+    if command_str == "":
         break
     
-    grapher.eval_input(command)
+    grapher.execute(command_str)
     
 # root.mainloop()
-# Rectangle(1, 700,100,10,100)
