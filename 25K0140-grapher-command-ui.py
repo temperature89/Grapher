@@ -1,7 +1,3 @@
-"""
-25K0140 福井瑛
-"""
-
 from dataclasses import *
 import csv
 import tkinter as tk
@@ -83,11 +79,8 @@ class Grapher:
         self.width = 1000
         self.height = 800
         self.selected = None
-        # self.figures = list()
-        self.figures = [
-            Circle(200,100,100),
-            Rectangle(600,100,50,100),
-        ]
+        self.figures = list()
+        
     # 図形を描画するメソッド
     # 選択された図形は枠が黒く表示される
     def draw_figures(self):
@@ -149,15 +142,18 @@ class Grapher:
             elif tokens[1] == "Rectangle":
                 self.figures.append(Rectangle(int(tokens[2]), int(tokens[3]), int(tokens[4]), int(tokens[5])))
 
-    # オブジェクトを削除するメソッド
-    def c_delete(self):
+    def delete(self, id):
         n = 0
         for figure in self.figures:
-            if figure.id == self.selected:
+            if figure.id == id:
                 UNUSED_ID.append(figure.id)
                 UNUSED_ID.sort()
                 del self.figures[n]
             n += 1
+
+    # オブジェクトを削除するメソッド
+    def c_delete(self, tokens):
+        self.delete(int(tokens[1]))
     
     # IDを選択しコマンドを実行するメソッド
     def c_select(self, tokens):
@@ -172,11 +168,8 @@ class Grapher:
             elif isinstance(figure, Rectangle):
                 figure.scale(int(tokens[3]), int(tokens[4]))
         elif tokens[2] == "delete": 
-            UNUSED_ID.append(figure.id)
-            UNUSED_ID.sort()
-            del figure
+            self.delete(self.selected)
             
-    
     # 選択済みのIDの図形を描画する関数
     def c_selected(self, tokens):
         figure = self.select(self.selected)
@@ -190,10 +183,7 @@ class Grapher:
             elif isinstance(figure, Rectangle):
                 figure.scale(int(tokens[2]), int(tokens[3]))
         elif tokens[1] == "delete": 
-            UNUSED_ID.append(figure.id)
-            UNUSED_ID.sort()
-            del figure
-    
+            self.delete()
     
     # コマンドの評価をするメソッド
     def execute(self, command_str):
@@ -215,7 +205,7 @@ class Grapher:
             self.c_create(tokens)
             
         elif tokens[0] == "delete":
-            self.c_delete()
+            self.c_delete(tokens)
             
         elif tokens[0] == "select":
             self.c_select(tokens)
@@ -259,24 +249,10 @@ COLOR = "#114ebe"
 # Canvasの作成
 root = tk.Tk()
 root.geometry(f"800x600")
+root.title("grapher")
 canvas = tk.Canvas(root, bg = "white")
 canvas.pack(fill = tk.BOTH, expand = True)
 grapher = Grapher()
-
-# filenames = ["figures.txt"]
-# for filename in filenames:
-#     try:
-#         grapher.append_figures_from_csv(filename)
-#     except FileNotFoundError:
-#         print(f"ファイル:{filename}は存在しないので無視しました")
-#     except ValueError as err:
-#         print(f"フォーマットが正しくないため、ファイル:{filename}は無視しました")
-#         print(f"   {err}")
-#     else:
-#         print(f"ファイル:{filename}は正しく処理されました")
-        
-# grapher.figures_to_csv("figures-out.txt") 
-# grapher.show_figures()
 
 grapher.draw_figures()
 canvas.bind("<Button-1>", grapher.select_on_click)
