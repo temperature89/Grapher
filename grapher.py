@@ -49,8 +49,8 @@ class Circle(Figure):
     def scale(self, dr):
         self.radius += dr
     
-    def draw(self):
-        canvas.create_oval(self.x, self.y, self.x + 2 * self.radius, self.y + 2 * self.radius, fill=COLOR)
+    def draw(self, border_color):
+        canvas.create_oval(self.x, self.y, self.x + 2 * self.radius, self.y + 2 * self.radius, fill=COLOR, outline=border_color, width=2)
 
 @dataclass
 class Rectangle(Figure):
@@ -68,8 +68,8 @@ class Rectangle(Figure):
         self.width += dw
         self.height += dh
     
-    def draw(self):
-        canvas.create_rectangle(self.x, self.y, self.x + 2 * self.width, self.y + 2 * self.height, fill=COLOR)
+    def draw(self, border_color):
+        canvas.create_rectangle(self.x, self.y, self.x + self.width, self.y + self.height, fill=COLOR, outline=border_color, width=2)
 
 # # 正方形のクラスを追加
 # @dataclass
@@ -99,14 +99,17 @@ class Grapher:
         self.selected = None
         # self.figures = list()
         self.figures = [
-            Circle(200,100,10),
-            Rectangle(600,100,10,100),
+            Circle(200,100,100),
+            Rectangle(600,100,50,100),
         ]
 
     def draw_figures(self):
         canvas.delete("all")
         for figure in self.figures:
-            figure.draw()
+            if figure.id == self.selected:
+                figure.draw("black")
+            else:
+                figure.draw("")
             
     # IDを引数に取り、そのIDを選択済みにしIDを持つオブジェクトを返すメソッド
     def select(self, n):
@@ -215,14 +218,12 @@ class Grapher:
     def on_click(self, event):
         for figure in self.figures:
             if isinstance(figure, Circle):
-                if math.sqrt((figure.x - event.x) ** 2 + (figure.y - event.y) ** 2) <= figure.radius:
+                if math.sqrt(((figure.x + figure.radius) - event.x) ** 2 + ((figure.y + figure.radius) - event.y) ** 2) <= figure.radius:
                     self.selected = figure.id
             elif isinstance(figure, Rectangle):
-                if figure.x <= event.x <= (figure.x + figure.width) and figure.y <= event.y <= (figure.y + figure.height):
+                if (figure.x <= event.x <= (figure.x + figure.width)) and (figure.y <= event.y <= (figure.y + figure.height)):
                     self.selected = figure.id
-        print("a")
-                
-                    
+        self.draw_figures()
                 
 ##### メインプログラム #####
 ID = []
@@ -256,16 +257,16 @@ grapher = Grapher()
 # grapher.show_figures()
 
 grapher.draw_figures()
+canvas.bind("<Button-1>", grapher.on_click)
 
 running = True
 while running:
     # command_str = simpledialog.askstring('ダイアログ', 'コマンドを入力')
     command_str = input(">>>")
-    if command_str == "exit":
+    if command_str == "exit" or command_str =="":
         break
     
     grapher.execute(command_str)
     grapher.draw_figures()
-    canvas.bind("<Button-1>", grapher.on_click)
     
 root.mainloop()
