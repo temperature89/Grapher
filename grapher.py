@@ -214,8 +214,10 @@ class Grapher:
         
         else:
             raise Exception(f"command not found : {tokens}")
-        
-    def on_click(self, event):
+    
+    # 左クリックで図形を選択するメソッド
+    def select_on_click(self, event):
+        self.selected = None
         for figure in self.figures:
             if isinstance(figure, Circle):
                 if math.sqrt(((figure.x + figure.radius) - event.x) ** 2 + ((figure.y + figure.radius) - event.y) ** 2) <= figure.radius:
@@ -224,6 +226,15 @@ class Grapher:
                 if (figure.x <= event.x <= (figure.x + figure.width)) and (figure.y <= event.y <= (figure.y + figure.height)):
                     self.selected = figure.id
         self.draw_figures()
+        
+    def move_on_click(self, event):
+        for figure in self.figures:
+            if figure.id == self.selected:
+                dx = event.x - figure.x
+                dy = event.y - figure.y
+                figure.move(dx, dy)
+        self.draw_figures()
+        
                 
 ##### メインプログラム #####
 ID = []
@@ -257,7 +268,8 @@ grapher = Grapher()
 # grapher.show_figures()
 
 grapher.draw_figures()
-canvas.bind("<Button-1>", grapher.on_click)
+canvas.bind("<Button-1>", grapher.select_on_click)
+canvas.bind("<Button-3>", grapher.move_on_click)
 
 running = True
 while running:
