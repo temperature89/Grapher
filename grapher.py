@@ -15,8 +15,9 @@ class Figure:
     
     # 追加の初期化メソッドでidを指定
     def __post_init__(self):
-        global ID
-        self.id = ID.pop(0)
+        global UNUSED_ID
+        self.id = UNUSED_ID.pop(0)
+        UNUSED_ID.sort()
     
     def show(self):
         return f"位置:x={self.x}, y={self.y}"
@@ -71,21 +72,6 @@ class Rectangle(Figure):
     def draw(self, border_color):
         canvas.create_rectangle(self.x, self.y, self.x + self.width, self.y + self.height, fill=COLOR, outline=border_color, width=2)
 
-# # 正方形のクラスを追加
-# @dataclass
-# class Square(Figure):
-#     side: int
-    
-#     def show(self):
-#         loc = super().show()
-#         return f"正方形(一辺:{self.side})"
-    
-#     def list_rep(self):
-#         return ["Square", self.x, self.y, self.side]
-    
-#     def draw(self):
-#         canvas.create_rectangle(self.x, self.y, self.x + 2 * self.side, self.y + 2 * self.side, fill=COLOR)
-
 @dataclass
 class Grapher:
     width: int
@@ -97,12 +83,10 @@ class Grapher:
         self.width = 1000
         self.height = 800
         self.selected = None
-        # self.figures = list()
-        self.figures = [
-            Circle(200,100,100),
-            Rectangle(600,100,50,100),
-        ]
-
+        self.figures = list()
+        
+    # 図形を描画するメソッド
+    # 選択された図形は枠が黒く表示される
     def draw_figures(self):
         canvas.delete("all")
         for figure in self.figures:
@@ -125,14 +109,14 @@ class Grapher:
     
     # 入力したIDの図形の情報を返すメソッド
     def c_show(self, token):
-        print(self.select(int(token)).show())   
+        print(self.select(int(token[1])).show())   
         
     # csvから読み込む関数を1つに統合
-    def c_import_(self, filename):
+    def c_import_(self, tokens):
         added = list()
         # 図形別の期待される列の数のリスト
         EXPECTED_COLUMNS = {"Circle":4, "Rectangle":5, "Square":4}
-        with open(filename, newline="") as file:
+        with open(tokens[1], newline="") as file:
             reader = csv.reader(file)
             for row in reader:
                 # 期待されている列の数と一致しない場合例外処理
@@ -148,12 +132,32 @@ class Grapher:
                 added.append(figure)
         self.figures.extend(added)
     
+    # ファイルに書き出すメソッド
+    def c_export(self, tokens):
+        with open(tokens[1], mode="w", newline="") as file:
+            writer = csv.writer(file)
+            for figure in self.figures:
+                writer.writerow(figure.list_rep())
+                
     # オブジェクトを生成するメソッド
     def c_create(self, tokens):
             if tokens[1] == "Circle":
                 self.figures.append(Circle(int(tokens[2]), int(tokens[3]), int(tokens[4])))
             elif tokens[1] == "Rectangle":
                 self.figures.append(Rectangle(int(tokens[2]), int(tokens[3]), int(tokens[4]), int(tokens[5])))
+
+    def delete(self, id):
+        n = 0
+        for figure in self.figures:
+            if figure.id == id:
+                UNUSED_ID.append(figure.id)
+                UNUSED_ID.sort()
+                del self.figures[n]
+            n += 1
+
+    # オブジェクトを削除するメソッド
+    def c_delete(self, tokens):
+        self.delete(int(tokens[1]))
     
     # IDを選択しコマンドを実行するメソッド
     def c_select(self, tokens):
@@ -167,7 +171,9 @@ class Grapher:
                 figure.scale(int(tokens[3]))
             elif isinstance(figure, Rectangle):
                 figure.scale(int(tokens[3]), int(tokens[4]))
-    
+        elif tokens[2] == "delete": 
+            self.delete(self.selected)
+            
     # 選択済みのIDの図形を描画する関数
     def c_selected(self, tokens):
         figure = self.select(self.selected)
@@ -180,15 +186,8 @@ class Grapher:
                 figure.scale(int(tokens[2]))
             elif isinstance(figure, Rectangle):
                 figure.scale(int(tokens[2]), int(tokens[3]))
-    
-    # # ファイルに書き出す関数も1つに統合
-    # def figures_to_csv(self, filename):
-    #     with open(filename, mode="w", newline="") as file:
-    #         writer = csv.writer(file)
-    #         for figure in self.figures:
-    #             writer.writerow(figure.list_rep())
-    
-    # idを引数に取りそのオブジェクトを返すメソッド
+        elif tokens[1] == "delete": 
+            self.delete()
     
     # コマンドの評価をするメソッド
     def execute(self, command_str):
@@ -198,13 +197,19 @@ class Grapher:
             self.c_show_all()
             
         elif tokens[0] == "show":
-            self.c_show(tokens[1])
+            self.c_show(tokens)
             
         elif tokens[0] == "import":
-            self.c_import_(tokens[1])
+            self.c_import_(tokens)
+            
+        elif tokens[0] == "export":
+            self.c_export(tokens)
         
         elif tokens[0] == "create":
             self.c_create(tokens)
+            
+        elif tokens[0] == "delete":
+            self.c_delete(tokens)
             
         elif tokens[0] == "select":
             self.c_select(tokens)
@@ -226,46 +231,32 @@ class Grapher:
                 if (figure.x <= event.x <= (figure.x + figure.width)) and (figure.y <= event.y <= (figure.y + figure.height)):
                     self.selected = figure.id
         self.draw_figures()
-        
+    
+    # 右クリックで図形を移動させるメソッド
     def move_on_click(self, event):
         for figure in self.figures:
             if figure.id == self.selected:
                 dx = event.x - figure.x
                 dy = event.y - figure.y
                 figure.move(dx, dy)
-        self.draw_figures()
-        
+        self.draw_figures()    
                 
 ##### メインプログラム #####
-ID = []
+# 未使用のIDを管理
+UNUSED_ID = []
 CAPACITY = 100
 for i in range(CAPACITY):
-    ID.append(i)
+    UNUSED_ID.append(i)
     
 COLOR = "#114ebe"
 
 # Canvasの作成
 root = tk.Tk()
 root.geometry(f"800x600")
+root.title("grapher")
 canvas = tk.Canvas(root, bg = "white")
 canvas.pack(fill = tk.BOTH, expand = True)
-
 grapher = Grapher()
-
-# filenames = ["figures.txt"]
-# for filename in filenames:
-#     try:
-#         grapher.append_figures_from_csv(filename)
-#     except FileNotFoundError:
-#         print(f"ファイル:{filename}は存在しないので無視しました")
-#     except ValueError as err:
-#         print(f"フォーマットが正しくないため、ファイル:{filename}は無視しました")
-#         print(f"   {err}")
-#     else:
-#         print(f"ファイル:{filename}は正しく処理されました")
-        
-# grapher.figures_to_csv("figures-out.txt") 
-# grapher.show_figures()
 
 grapher.draw_figures()
 canvas.bind("<Button-1>", grapher.select_on_click)
@@ -277,7 +268,6 @@ while running:
     command_str = input(">>>")
     if command_str == "exit" or command_str =="":
         break
-    
     grapher.execute(command_str)
     grapher.draw_figures()
     
