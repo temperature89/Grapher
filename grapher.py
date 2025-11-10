@@ -6,6 +6,7 @@ from dataclasses import *
 import csv
 import tkinter as tk
 import tkinter.simpledialog as simpledialog
+import math
 
 @dataclass
 class Figure:
@@ -48,8 +49,8 @@ class Circle(Figure):
     def scale(self, dr):
         self.radius += dr
     
-    # def draw(self):
-    #     canvas.create_oval(self.x, self.y, self.x + 2 * self.radius, self.y + 2 * self.radius, outline="black")
+    def draw(self):
+        canvas.create_oval(self.x, self.y, self.x + 2 * self.radius, self.y + 2 * self.radius, fill=COLOR)
 
 @dataclass
 class Rectangle(Figure):
@@ -67,8 +68,8 @@ class Rectangle(Figure):
         self.width += dw
         self.height += dh
     
-    # def draw(self):
-    #     canvas.create_rectangle(self.x, self.y, self.x + 2 * self.width, self.y + 2 * self.height, outline="black")
+    def draw(self):
+        canvas.create_rectangle(self.x, self.y, self.x + 2 * self.width, self.y + 2 * self.height, fill=COLOR)
 
 # # 正方形のクラスを追加
 # @dataclass
@@ -83,7 +84,7 @@ class Rectangle(Figure):
 #         return ["Square", self.x, self.y, self.side]
     
 #     def draw(self):
-#         canvas.create_rectangle(self.x, self.y, self.x + 2 * self.side, self.y + 2 * self.side, outline="black")
+#         canvas.create_rectangle(self.x, self.y, self.x + 2 * self.side, self.y + 2 * self.side, fill=COLOR)
 
 @dataclass
 class Grapher:
@@ -102,22 +103,26 @@ class Grapher:
             Rectangle(600,100,10,100),
         ]
 
+    def draw_figures(self):
+        canvas.delete("all")
+        for figure in self.figures:
+            figure.draw()
+            
+    # IDを引数に取り、そのIDを選択済みにしIDを持つオブジェクトを返すメソッド
     def select(self, n):
         for figure in self.figures:
             if figure.id == n:
                 self.selected = n
                 return figure
-            
+    
+    # 描画されている図形の情報全てを出力するメソッド
     def c_show_all(self):
         for figure in self.figures:
             print(figure.show())
     
+    # 入力したIDの図形の情報を返すメソッド
     def c_show(self, token):
-        print(self.select(int(token)).show())
-            
-    def draw_figures(self):
-        for figure in self.figures:
-            figure.draw()
+        print(self.select(int(token)).show())   
         
     # csvから読み込む関数を1つに統合
     def c_import_(self, filename):
@@ -140,12 +145,14 @@ class Grapher:
                 added.append(figure)
         self.figures.extend(added)
     
+    # オブジェクトを生成するメソッド
     def c_create(self, tokens):
             if tokens[1] == "Circle":
                 self.figures.append(Circle(int(tokens[2]), int(tokens[3]), int(tokens[4])))
             elif tokens[1] == "Rectangle":
                 self.figures.append(Rectangle(int(tokens[2]), int(tokens[3]), int(tokens[4]), int(tokens[5])))
     
+    # IDを選択しコマンドを実行するメソッド
     def c_select(self, tokens):
         figure = self.select(int(tokens[1]))
         if tokens[2] == "show":
@@ -157,7 +164,8 @@ class Grapher:
                 figure.scale(int(tokens[3]))
             elif isinstance(figure, Rectangle):
                 figure.scale(int(tokens[3]), int(tokens[4]))
-                
+    
+    # 選択済みのIDの図形を描画する関数
     def c_selected(self, tokens):
         figure = self.select(self.selected)
         if tokens[1] == "show":
@@ -203,18 +211,32 @@ class Grapher:
         
         else:
             raise Exception(f"command not found : {tokens}")
+        
+    def on_click(self, event):
+        for figure in self.figures:
+            if isinstance(figure, Circle):
+                if math.sqrt((figure.x - event.x) ** 2 + (figure.y - event.y) ** 2) <= figure.radius:
+                    self.selected = figure.id
+            elif isinstance(figure, Rectangle):
+                if figure.x <= event.x <= (figure.x + figure.width) and figure.y <= event.y <= (figure.y + figure.height):
+                    self.selected = figure.id
+        print("a")
                 
-# メインプログラム
+                    
+                
+##### メインプログラム #####
 ID = []
 CAPACITY = 100
 for i in range(CAPACITY):
     ID.append(i)
+    
+COLOR = "#114ebe"
 
 # Canvasの作成
-# root = tk.Tk()
-# root.geometry(f"800x600")
-# canvas = tk.Canvas(root, bg = "white")
-# canvas.pack(fill = tk.BOTH, expand = True)
+root = tk.Tk()
+root.geometry(f"800x600")
+canvas = tk.Canvas(root, bg = "white")
+canvas.pack(fill = tk.BOTH, expand = True)
 
 grapher = Grapher()
 
@@ -232,16 +254,18 @@ grapher = Grapher()
         
 # grapher.figures_to_csv("figures-out.txt") 
 # grapher.show_figures()
-    
 
 grapher.draw_figures()
 
 running = True
 while running:
-    command_str = simpledialog.askstring('ダイアログ', 'コマンドを入力')
-    if command_str == "":
+    # command_str = simpledialog.askstring('ダイアログ', 'コマンドを入力')
+    command_str = input(">>>")
+    if command_str == "exit":
         break
     
     grapher.execute(command_str)
+    grapher.draw_figures()
+    canvas.bind("<Button-1>", grapher.on_click)
     
-# root.mainloop()
+root.mainloop()
