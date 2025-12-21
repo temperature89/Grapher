@@ -2,7 +2,6 @@ from dataclasses import *
 import csv
 import tkinter as tk
 import tkinter.simpledialog as simpledialog
-import math
 
 @dataclass
 class Figure:
@@ -108,8 +107,9 @@ class Grapher:
     def c_import_(self, tokens):
         added = list()
         # 図形別の期待される列の数のリスト
-        EXPECTED_COLUMNS = {"Circle":4, "Rectangle":5, "Square":4}
+        EXPECTED_COLUMNS = {"Circle":4, "Rectangle":5}
         with open(tokens[1], newline="") as file:
+            self.delete_all()
             reader = csv.reader(file)
             for row in reader:
                 # 期待されている列の数と一致しない場合例外処理
@@ -146,6 +146,17 @@ class Grapher:
                 UNUSED_ID.sort()
                 del self.figures[n]
             n += 1
+    
+    # 全ての図形を消去するメソッド
+    def delete_all(self):
+        ids = [figure.id for figure in self.figures]
+        for id_ in ids:
+            self.delete(id_)
+        self.selected = None
+        self.draw_figures()
+    
+    def c_delete_all(self):
+        self.delete_all()
 
     # オブジェクトを削除するメソッド
     def c_delete(self, tokens):
@@ -203,6 +214,9 @@ class Grapher:
         elif tokens[0] == "delete":
             self.c_delete(tokens)
             
+        elif tokens[0] == "delete_all":
+            self.c_delete_all()
+        
         elif tokens[0] == "select":
             self.c_select(tokens)
             

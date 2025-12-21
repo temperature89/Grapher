@@ -46,9 +46,6 @@ class Circle(Figure):
     def list_rep(self):
         return ["Circle", self.color, self.x, self.y, self.radius]
     
-    def scale(self, dr):
-        self.radius += dr
-    
     def draw(self, outline_pattern, dash_pattern):
         canvas.create_oval(self.x, self.y, self.x + 2 * self.radius, self.y + 2 * self.radius, fill=self.color, outline=outline_pattern, dash=dash_pattern, width=2)
 
@@ -96,11 +93,6 @@ class Grapher:
             if figure.id == n:
                 self.selected = n
                 return figure
-    
-    # 描画されている図形の情報全てを出力するメソッド
-    def c_show_all(self):
-        for figure in self.figures:
-            print(figure.show())
     
     # 入力したIDの図形の情報を返すメソッド
     def c_show(self):
@@ -177,68 +169,6 @@ class Grapher:
         self.delete(self.selected)
         self.draw_figures()
     
-    # IDを選択しコマンドを実行するメソッド
-    def c_select(self, tokens):
-        figure = self.select(int(tokens[1]))
-        if tokens[2] == "show":
-            print(figure.show())
-        elif tokens[2] == "move":
-            figure.move(int(tokens[3]), int(tokens[4]))
-        elif tokens[2] == "scale":
-            if isinstance(figure, Circle):
-                figure.scale(int(tokens[3]))
-            elif isinstance(figure, Rectangle):
-                figure.scale(int(tokens[3]), int(tokens[4]))
-        elif tokens[2] == "delete": 
-            self.delete(self.selected)
-            
-    # 選択済みのIDの図形を描画する関数
-    def c_selected(self, tokens):
-        figure = self.select(self.selected)
-        if tokens[1] == "show":
-            print(figure.show())
-        elif tokens[1] == "move":
-            figure.move(int(tokens[2]), int(tokens[3]))
-        elif tokens[1] == "scale":
-            if isinstance(figure, Circle):
-                figure.scale(int(tokens[2]))
-            elif isinstance(figure, Rectangle):
-                figure.scale(int(tokens[2]), int(tokens[3]))
-        elif tokens[1] == "delete": 
-            self.delete()
-    
-    # コマンドの評価をするメソッド
-    def execute(self):
-        command_str = self.create_dialog()
-        tokens = command_str.split(",")
-        
-        if tokens[0] == "show_all":
-            self.c_show_all()
-            
-        elif tokens[0] == "show":
-            self.c_show(tokens)
-            
-        elif tokens[0] == "import":
-            self.c_import_(tokens)
-            
-        elif tokens[0] == "export":
-            self.c_export(tokens)
-        
-        elif tokens[0] == "create":
-            self.c_create(tokens)
-            
-        elif tokens[0] == "delete":
-            self.c_delete(tokens)
-            
-        elif tokens[0] == "select":
-            self.c_select(tokens)
-            
-        elif tokens[0] == "selected":
-            self.c_selected(tokens)
-        
-        else:
-            raise Exception(f"command not found : {tokens}")
-    
     # 左クリックで図形を選択するメソッド
     def select_on_click(self, event):
         self.selected = None
@@ -295,7 +225,6 @@ grapher = Grapher()
 frame = ttk.Frame(root)
 frame.pack(side=TOP, fill=X)
 create_buttons(frame)
-
 
 grapher.draw_figures()
 canvas.bind("<Button-1>", grapher.select_on_click)
