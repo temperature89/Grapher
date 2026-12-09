@@ -2,7 +2,6 @@ from dataclasses import *
 import csv
 import tkinter as tk
 import tkinter.simpledialog as simpledialog
-import math
 
 @dataclass
 class Figure:
@@ -46,8 +45,8 @@ class Circle(Figure):
     def scale(self, dr):
         self.radius += dr
     
-    def draw(self, border_color):
-        canvas.create_oval(self.x, self.y, self.x + 2 * self.radius, self.y + 2 * self.radius, fill=COLOR, outline=border_color, width=2)
+    def draw(self):
+        canvas.create_oval(self.x, self.y, self.x + 2 * self.radius, self.y + 2 * self.radius, fill=COLOR, width=2)
 
 @dataclass
 class Rectangle(Figure):
@@ -65,8 +64,8 @@ class Rectangle(Figure):
         self.width += dw
         self.height += dh
     
-    def draw(self, border_color):
-        canvas.create_rectangle(self.x, self.y, self.x + self.width, self.y + self.height, fill=COLOR, outline=border_color, width=2)
+    def draw(self):
+        canvas.create_rectangle(self.x, self.y, self.x + self.width, self.y + self.height, fill=COLOR, width=2)
 
 @dataclass
 class Grapher:
@@ -86,10 +85,7 @@ class Grapher:
     def draw_figures(self):
         canvas.delete("all")
         for figure in self.figures:
-            if figure.id == self.selected:
-                figure.draw("black")
-            else:
-                figure.draw("")
+            figure.draw()
             
     # IDを引数に取り、そのIDを選択済みにしIDを持つオブジェクトを返すメソッド
     def select(self, n):
@@ -111,8 +107,9 @@ class Grapher:
     def c_import_(self, tokens):
         added = list()
         # 図形別の期待される列の数のリスト
-        EXPECTED_COLUMNS = {"Circle":4, "Rectangle":5, "Square":4}
+        EXPECTED_COLUMNS = {"Circle":4, "Rectangle":5}
         with open(tokens[1], newline="") as file:
+            self.delete_all()
             reader = csv.reader(file)
             for row in reader:
                 # 期待されている列の数と一致しない場合例外処理
@@ -123,8 +120,6 @@ class Grapher:
                     figure = Circle(int(row[1]), int(row[2]), int(row[3]))
                 elif row[0] == "Rectangle":
                     figure = Rectangle(int(row[1]), int(row[2]), int(row[3]), int(row[4]))
-                # elif row[0] == "Square":
-                #     figure = Square(int(row[1]), int(row[2]), int(row[3]))
                 added.append(figure)
         self.figures.extend(added)
     
@@ -142,6 +137,7 @@ class Grapher:
             elif tokens[1] == "Rectangle":
                 self.figures.append(Rectangle(int(tokens[2]), int(tokens[3]), int(tokens[4]), int(tokens[5])))
 
+    # 引数のidの図形を削除するメソッド
     def delete(self, id):
         n = 0
         for figure in self.figures:
@@ -150,6 +146,17 @@ class Grapher:
                 UNUSED_ID.sort()
                 del self.figures[n]
             n += 1
+    
+    # 全ての図形を消去するメソッド
+    def delete_all(self):
+        ids = [figure.id for figure in self.figures]
+        for id_ in ids:
+            self.delete(id_)
+        self.selected = None
+        self.draw_figures()
+    
+    def c_delete_all(self):
+        self.delete_all()
 
     # オブジェクトを削除するメソッド
     def c_delete(self, tokens):
@@ -207,6 +214,9 @@ class Grapher:
         elif tokens[0] == "delete":
             self.c_delete(tokens)
             
+        elif tokens[0] == "delete_all":
+            self.c_delete_all()
+        
         elif tokens[0] == "select":
             self.c_select(tokens)
             
@@ -216,26 +226,26 @@ class Grapher:
         else:
             raise Exception(f"command not found : {tokens}")
     
-    # 左クリックで図形を選択するメソッド
-    def select_on_click(self, event):
-        self.selected = None
-        for figure in self.figures:
-            if isinstance(figure, Circle):
-                if math.sqrt(((figure.x + figure.radius) - event.x) ** 2 + ((figure.y + figure.radius) - event.y) ** 2) <= figure.radius:
-                    self.selected = figure.id
-            elif isinstance(figure, Rectangle):
-                if (figure.x <= event.x <= (figure.x + figure.width)) and (figure.y <= event.y <= (figure.y + figure.height)):
-                    self.selected = figure.id
-        self.draw_figures()
+    # # 左クリックで図形を選択するメソッド
+    # def select_on_click(self, event):
+    #     self.selected = None
+    #     for figure in self.figures:
+    #         if isinstance(figure, Circle):
+    #             if math.sqrt(((figure.x + figure.radius) - event.x) ** 2 + ((figure.y + figure.radius) - event.y) ** 2) <= figure.radius:
+    #                 self.selected = figure.id
+    #         elif isinstance(figure, Rectangle):
+    #             if (figure.x <= event.x <= (figure.x + figure.width)) and (figure.y <= event.y <= (figure.y + figure.height)):
+    #                 self.selected = figure.id
+    #     self.draw_figures()
     
-    # 右クリックで図形を移動させるメソッド
-    def move_on_click(self, event):
-        for figure in self.figures:
-            if figure.id == self.selected:
-                dx = event.x - figure.x
-                dy = event.y - figure.y
-                figure.move(dx, dy)
-        self.draw_figures()    
+    # # 右クリックで図形を移動させるメソッド
+    # def move_on_click(self, event):
+    #     for figure in self.figures:
+    #         if figure.id == self.selected:
+    #             dx = event.x - figure.x
+    #             dy = event.y - figure.y
+    #             figure.move(dx, dy)
+    #     self.draw_figures()    
                 
 ##### メインプログラム #####
 # 未使用のIDを管理
@@ -255,8 +265,8 @@ canvas.pack(fill = tk.BOTH, expand = True)
 grapher = Grapher()
 
 grapher.draw_figures()
-canvas.bind("<Button-1>", grapher.select_on_click)
-canvas.bind("<Button-3>", grapher.move_on_click)
+# canvas.bind("<Button-1>", grapher.select_on_click)
+# canvas.bind("<Button-3>", grapher.move_on_click)
 
 running = True
 while running:
